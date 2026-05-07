@@ -1,0 +1,4 @@
+NOT FOUND: C:\Users\kshit\AppData\Local\Android\Sdk
+NOT FOUND: C:\Android\Sdk
+NOT FOUND: C:\Program Files\Android\Android Studio
+NOT FOUND: C:\Users\kshit\AppData\Local\Android Studio

@@ -9,13 +9,32 @@ class BookingRequestsScreen extends StatefulWidget {
 }
 
 class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
+  int selectedTab = 0; // 0 = Pending, 1 = History
+
   List<Map<String, String>> bookings = [
     {"user": "Alex Kumar", "time": "10:00 AM", "station": "Plugo Hub - MG Road"},
     {"user": "Priya Singh", "time": "12:00 PM", "station": "ChargePoint Central"},
     {"user": "Rahul Patel", "time": "2:30 PM", "station": "EV Station - Koramangala"},
   ];
 
-  void removeBooking(int index) {
+  List<Map<String, String>> acceptedHistory = [
+    {"user": "John Doe", "time": "Yesterday", "station": "Plugo Hub - MG Road", "date": "Apr 23"},
+    {"user": "Jane Smith", "time": "9:30 AM", "station": "ChargePoint Central", "date": "Apr 22"},
+  ];
+
+  void acceptBooking(int index) {
+    setState(() {
+      // Move to history
+      final booking = bookings[index];
+      acceptedHistory.insert(0, {
+        ...booking,
+        "date": "Today",
+      });
+      bookings.removeAt(index);
+    });
+  }
+
+  void declineBooking(int index) {
     setState(() {
       bookings.removeAt(index);
     });
@@ -125,45 +144,69 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
 
             const SizedBox(height: 20),
 
-            // Bookings List
-            Expanded(
-              child: bookings.isEmpty
-                  ? Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.check_circle_outline,
-                            size: 64,
-                            color: Colors.grey[300],
+            // Tab Selector
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: Colors.grey[200],
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(() => selectedTab = 0),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: BoxDecoration(
+                            color: selectedTab == 0 ? const Color(0xFF1B5E20) : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
                           ),
-                          const SizedBox(height: 16),
-                          Text(
-                            "No pending bookings",
+                          child: Text(
+                            "Pending (${bookings.length})",
+                            textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Colors.grey[500],
-                              fontSize: 16,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            "You're all caught up!",
-                            style: TextStyle(
-                              color: Colors.grey[400],
+                              color: selectedTab == 0 ? Colors.white : Colors.grey[600],
+                              fontWeight: FontWeight.w600,
                               fontSize: 14,
                             ),
                           ),
-                        ],
+                        ),
                       ),
-                    )
-                  : ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      itemCount: bookings.length,
-                      itemBuilder: (context, index) {
-                        final b = bookings[index];
-                        return _buildBookingCard(b, index);
-                      },
                     ),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(() => selectedTab = 1),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          decoration: BoxDecoration(
+                            color: selectedTab == 1 ? const Color(0xFF1B5E20) : Colors.transparent,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            "History (${acceptedHistory.length})",
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: selectedTab == 1 ? Colors.white : Colors.grey[600],
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 16),
+
+            // Bookings List
+            Expanded(
+              child: selectedTab == 0 ? _buildPendingList() : _buildHistoryList(),
             ),
           ],
         ),
@@ -269,7 +312,7 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  onPressed: () => removeBooking(index),
+                  onPressed: () => acceptBooking(index),
                   child: const Text(
                     "Accept",
                     style: TextStyle(fontWeight: FontWeight.w600),
@@ -288,7 +331,7 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  onPressed: () => removeBooking(index),
+                  onPressed: () => declineBooking(index),
                   child: const Text(
                     "Decline",
                     style: TextStyle(fontWeight: FontWeight.w600),
@@ -296,6 +339,204 @@ class _BookingRequestsScreenState extends State<BookingRequestsScreen> {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPendingList() {
+    if (bookings.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.check_circle_outline,
+              size: 64,
+              color: Colors.grey[300],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              "No pending bookings",
+              style: TextStyle(
+                color: Colors.grey[500],
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "You're all caught up!",
+              style: TextStyle(
+                color: Colors.grey[400],
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      itemCount: bookings.length,
+      itemBuilder: (context, index) {
+        final b = bookings[index];
+        return _buildBookingCard(b, index);
+      },
+    );
+  }
+
+  Widget _buildHistoryList() {
+    if (acceptedHistory.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.history,
+              size: 64,
+              color: Colors.grey[300],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              "No booking history",
+              style: TextStyle(
+                color: Colors.grey[500],
+                fontSize: 16,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "Accepted bookings will appear here",
+              style: TextStyle(
+                color: Colors.grey[400],
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      itemCount: acceptedHistory.length,
+      itemBuilder: (context, index) {
+        final b = acceptedHistory[index];
+        return _buildHistoryCard(b);
+      },
+    );
+  }
+
+  Widget _buildHistoryCard(Map<String, String> booking) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8F5E9),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(
+              Icons.check_circle,
+              color: Color(0xFF1B5E20),
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  booking["user"]!,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF1B5E20),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  booking["station"]!,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.grey[600],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.access_time,
+                      size: 14,
+                      color: Colors.grey[500],
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      booking["time"]!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[500],
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Icon(
+                      Icons.calendar_today,
+                      size: 14,
+                      color: Colors.grey[500],
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      booking["date"]!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[500],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE8F5E9),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.check,
+                  size: 14,
+                  color: Color(0xFF1B5E20),
+                ),
+                SizedBox(width: 4),
+                Text(
+                  "Accepted",
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF1B5E20),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),

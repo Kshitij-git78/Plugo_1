@@ -12,7 +12,10 @@ class StationListScreen extends StatefulWidget {
 }
 
 class _StationListScreenState extends State<StationListScreen> {
-  List<Map<String, dynamic>> stations = [];
+  List<Map<String, dynamic>> stations = [
+    {"name": "Plugo Hub - MG Road", "price": "15", "active": true},
+    {"name": "ChargePoint Central", "price": "12", "active": true},
+  ];
   bool hasVisitedAddStation = false;
 
   void addStation(String name, String price) {
